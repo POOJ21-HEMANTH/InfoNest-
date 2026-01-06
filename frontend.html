@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resource Information Lookup</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #57c6e5 0%, #d8bbd5 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+        }
+        .auth-container.hidden {
+            display: none !important;
+        }
+        .auth-form {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 400px;
+            animation: slideUp 0.5s ease-out;
+        }
+        .auth-form h2 {
+            text-align: center;
+            color: #da1f5d;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #d8318d;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+        .auth-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        .toggle-auth {
+            text-align: center;
+            margin-top: 15px;
+            color: #666;
+        }
+        .toggle-auth a {
+            color: #667eea;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .error-message {
+            color: #e74c3c;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        .skip-auth-btn {
+            width: 100%;
+            padding: 12px;
+            background: #999;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+        .skip-auth-btn:hover {
+            background: #777;
+            transform: translateY(-2px);
+        }
+        .hidden {
+            display: none !important;
+        }
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .user-info {
+            color: #667eea;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .logout-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .logout-btn:hover {
+            transform: translateY(-2px);
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: slideDown 0.8s ease-out;
+        }
+        .header h1 {
+            font-size: 3.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            animation: glow 2s ease-in-out infinite;
+        }
+        .header p {
+            font-size: 1.3em;
+            opacity: 0.9;
+            font-weight: 300;
+            letter-spacing: 1px;
+        }
+        .progress-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+        .progress-tracker {
+            margin-bottom: 30px;
+        }
+        .progress-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+        .progress-item:hover {
+            background: #e8eef7;
+            transform: translateX(5px);
+        }
+        .progress-label {
+            flex: 1;
+            color: #333;
+            font-weight: 600;
+        }
+        .progress-bar {
+            flex: 2;
+            margin: 0 20px;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s ease;
+        }
+        .progress-percent {
+            min-width: 50px;
+            text-align: right;
+            color: #667eea;
+            font-weight: bold;
+        }
+        .mark-complete-btn {
+            padding: 6px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 10px;
+            transition: all 0.3s;
+        }
+        .mark-complete-btn:hover {
+            background: #764ba2;
+            transform: scale(1.05);
+        }
+        .mark-complete-btn.completed {
+            background: #27ae60;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-card h4 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+        .stat-card .number {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .search-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+        .input-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        input {
+            flex: 1;
+            min-width: 250px;
+            padding: 14px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            background: #f8f9fa;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.4);
+            background: white;
+        }
+        button {
+            padding: 14px 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        button:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+        button:active {
+            transform: translateY(-2px);
+        }
+        .tab-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            background: #f0f0f0;
+            color: #333;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tab-btn:hover {
+            background: #e8e8e8;
+            transform: translateY(-2px);
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+            animation: fadeIn 0.6s ease-out 0.3s both;
+        }
+        .suggestion-btn {
+            padding: 10px 18px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: none;
+        }
+        .suggestion-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        .resources-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 30px;
+            animation: fadeIn 0.8s ease-out;
+        }
+        .resource-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+            animation: scaleIn 0.5s ease-out backwards;
+            position: relative;
+        }
+        .resource-card:nth-child(1) { animation-delay: 0s; }
+        .resource-card:nth-child(2) { animation-delay: 0.1s; }
+        .resource-card:nth-child(3) { animation-delay: 0.2s; }
+        .resource-card:nth-child(4) { animation-delay: 0.3s; }
+        .resource-card:nth-child(5) { animation-delay: 0.4s; }
+        .resource-card:nth-child(6) { animation-delay: 0.5s; }
+        .resource-card:nth-child(7) { animation-delay: 0.6s; }
+        .resource-card:nth-child(8) { animation-delay: 0.7s; }
+        .resource-card:hover {
+            transform: translateY(-12px) scale(1.02);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.25);
+            border-color: #667eea;
+        }
+        .resource-card.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .resource-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            display: block;
+            animation: float 3s ease-in-out infinite;
+        }
+        .resource-card:hover .resource-icon {
+            animation: bounce 0.6s ease-in-out;
+        }
+        .resource-card h3 {
+            font-size: 1.4em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        .resource-card p {
+            font-size: 0.95em;
+            line-height: 1.6;
+            opacity: 0.75;
+        }
+        .track-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 6px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+        .track-btn:hover {
+            background: #764ba2;
+        }
+        .track-btn.tracked {
+            background: #27ae60;
+        }
+        .info-box {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.2);
+            display: none;
+            margin-top: 30px;
+            border: 3px solid #667eea;
+            animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .info-box.show {
+            display: block;
+        }
+        .info-box h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 2.2em;
+        }
+        .info-box p {
+            color: #333;
+            line-height: 1.9;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+        .close-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            float: right;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        .close-btn:hover {
+            transform: rotate(90deg) scale(1.1);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        .resource-links {
+            margin-top: 25px;
+            padding-top: 25px;
+            border-top: 2px solid #e0e0e0;
+        }
+        .resource-links h4 {
+            margin-bottom: 15px;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+        .resource-links a {
+            display: inline-block;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            padding: 10px 18px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #667eea;
+            text-decoration: none;
+            border-radius: 20px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 600;
+        }
+        .resource-links a:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+        }
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.6s ease-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .guest-badge {
+            background: #ff9800;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .login-prompt {
+            background: #fff3cd;
+            border-left: 4px solid #ff9800;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #856404;
+        }
+        .login-prompt a {
+            color: #667eea;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.15);
+            }
+        }
+
+        @keyframes glow {
+            0%, 100% {
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            }
+            50% {
+                text-shadow: 0 0 20px rgba(255, 255, 255, 0.5), 2px 2px 4px rgba(0, 0, 0, 0.2);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.2em;
+            }
+            .resources-grid {
+                grid-template-columns: 1fr;
+            }
+            .input-group {
+                flex-direction: column;
+            }
+            .info-box {
+                padding: 25px;
+            }
+            .info-box h2 {
+                font-size: 1.8em;
+            }
+            .navbar {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .user-info {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Auth Container -->
+    <div class="auth-container" id="authContainer">
+        <div class="auth-form">
+            <h2 id="authTitle">Login</h2>
+            <form id="authForm" onsubmit="handleAuth(event)">
+                <div id="signupNameGroup" class="form-group hidden">
+                    <label>Full Name</label>
+                    <input type="text" id="fullName" placeholder="Enter your full name">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="email" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="Enter your password" required>
+                </div>
+                <div id="errorMessage" class="error-message"></div>
+                <button type="submit" class="auth-btn">Login</button>
+            </form>
+            <div class="toggle-auth">
+                Don't have an account? <a onclick="toggleAuth()">Sign Up</a>
+            </div>
+            <button class="skip-auth-btn" onclick="skipAuth()">Continue as Guest</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="mainContent" class="hidden">
+        <div class="navbar">
+            <div class="user-info">
+                <i class="fas fa-user-circle"></i>
+                <span id="userName">User</span>
+                <span id="guestBadge" class="guest-badge hidden">Guest</span>
+            </div>
+            <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> <span id="logoutText">Logout</span></button>
+        </div>
+
+        <div class="header">
+            <h1>✨ Resource Hub ✨</h1>
+            <p>Master Technical & Non-Technical Skills</p>
+        </div>
+
+        <div class="container">
+            <div id="loginPrompt" class="login-prompt hidden">
+                Progress tracking is disabled. <a onclick="showAuth()">Login</a> to save your progress.
+            </div>
+
+            <!-- Progress Section -->
+            <div class="progress-section">
+                <h3 style="color: #667eea; margin-bottom: 20px; font-size: 1.5em;">📊 Learning Progress</h3>
+                <div class="progress-tracker" id="progressTracker"></div>
+                <div class="stats-grid" id="statsGrid"></div>
+            </div>
+
+            <div class="search-section">
+                <div class="input-group">
+                    <input type="text" id="searchInput" placeholder="🔍 Search resources...">
+                    <button onclick="searchResource()"><i class="fas fa-search"></i> Search</button>
+                </div>
+                <div class="tab-buttons">
+                    <button class="tab-btn active" onclick="switchTab('technical')"><i class="fas fa-code"></i> Technical</button>
+                    <button class="tab-btn" onclick="switchTab('nontechnical')"><i class="fas fa-users"></i> Non-Technical</button>
+                </div>
+                <div class="suggestions" id="suggestionsList"></div>
+            </div>
+
+            <div class="info-box" id="infoBox">
+                <button class="close-btn" onclick="closeInfo()"><i class="fas fa-times"></i></button>
+                <h2 id="resourceTitle"></h2>
+                <p id="resourceInfo"></p>
+                <div class="resource-links" id="resourceLinks"></div>
+            </div>
+
+            <div class="tab-content active" id="technical">
+                <div class="resources-grid" id="technicalGrid"></div>
+            </div>
+
+            <div class="tab-content" id="nontechnical">
+                <div class="resources-grid" id="nontechnicalGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const resources = {
+            technical: {
+                "web development": {
+                    icon: "🌐",
+                    title: "Web Development",
+                    description: "Build interactive web applications",
+                    info: "Web Development is the process of building and maintaining websites. It includes frontend (HTML, CSS, JavaScript), backend (servers, databases), and full-stack development. Modern web development uses frameworks like React, Vue, and Angular to create dynamic, responsive user interfaces.",
+                    links: [
+                        { text: "MDN Web Docs", url: "https://developer.mozilla.org/" },
+                        { text: "Web Dev Resources", url: "https://www.freecodecamp.org/" }
+                    ]
+                },
+                "python programming": {
+                    icon: "🐍",
+                    title: "Python Programming",
+                    description: "Master the versatile Python language",
+                    info: "Python is a high-level, interpreted programming language known for its simplicity and readability. It's used in web development, data science, artificial intelligence, automation, and scientific computing. Python's extensive libraries and frameworks make it perfect for rapid development.",
+                    links: [
+                        { text: "Python Official", url: "https://www.python.org/" },
+                        { text: "Real Python", url: "https://realpython.com/" }
+                    ]
+                },
+                "database management": {
+                    icon: "🗄️",
+                    title: "Database Management",
+                    description: "Design and optimize data storage",
+                    info: "Database Management involves designing, implementing, and maintaining databases. Key concepts include SQL, normalization, indexing, and ACID properties. Popular databases include MySQL, PostgreSQL, MongoDB, and Redis. Effective database design ensures data integrity and optimal performance.",
+                    links: [
+                        { text: "SQL Tutorial", url: "https://www.w3schools.com/sql/" },
+                        { text: "Database Design", url: "https://www.lucidchart.com/pages/database-diagram/" }
+                    ]
+                },
+                "cloud computing": {
+                    icon: "☁️",
+                    title: "Cloud Computing",
+                    description: "Deploy applications in the cloud",
+                    info: "Cloud Computing delivers computing services over the internet including servers, storage, databases, and software. Major providers include AWS, Azure, and Google Cloud. Cloud computing offers scalability, flexibility, and cost-efficiency for modern applications.",
+                    links: [
+                        { text: "AWS Basics", url: "https://aws.amazon.com/getting-started/" },
+                        { text: "Cloud Computing Guide", url: "https://cloud.google.com/learn" }
+                    ]
+                },
+                "cybersecurity": {
+                    icon: "🔐",
+                    title: "Cybersecurity",
+                    description: "Protect systems and data",
+                    info: "Cybersecurity is the practice of protecting systems, networks, and data from malicious attacks. It includes risk management, encryption, authentication, firewalls, and intrusion detection. As cyber threats increase, cybersecurity skills are highly valued.",
+                    links: [
+                        { text: "Security Basics", url: "https://www.owasp.org/" },
+                        { text: "Cyber Essentials", url: "https://www.cybersecurityeducation.org/" }
+                    ]
+                },
+                "artificial intelligence": {
+                    icon: "🤖",
+                    title: "Artificial Intelligence",
+                    description: "Build intelligent systems",
+                    info: "Artificial Intelligence enables machines to learn from data and make decisions. It includes machine learning, deep learning, and natural language processing. AI applications range from recommendation systems to autonomous vehicles and predictive analytics.",
+                    links: [
+                        { text: "TensorFlow", url: "https://www.tensorflow.org/" },
+                        { text: "AI Learning", url: "https://www.coursera.org/learn/ai-for-everyone" }
+                    ]
+                },
+                "devops": {
+                    icon: "⚙️",
+                    title: "DevOps",
+                    description: "Streamline development and operations",
+                    info: "DevOps combines software development and IT operations to shorten development cycles and enable continuous delivery. It includes CI/CD pipelines, infrastructure as code, containerization, and monitoring. DevOps practices improve collaboration and deployment speed.",
+                    links: [
+                        { text: "Docker Guide", url: "https://www.docker.com/get-started" },
+                        { text: "DevOps Handbook", url: "https://itrevolution.com/the-devops-handbook/" }
+                    ]
+                },
+                "mobile development": {
+                    icon: "📱",
+                    title: "Mobile Development",
+                    description: "Create mobile applications",
+                    info: "Mobile Development involves building applications for smartphones and tablets using platforms like iOS and Android. Cross-platform frameworks like React Native and Flutter enable developers to build for multiple platforms with shared code.",
+                    links: [
+                        { text: "React Native", url: "https://reactnative.dev/" },
+                        { text: "Flutter Guide", url: "https://flutter.dev/" }
+                    ]
+                }
+            },
+            nontechnical: {
+                "time management": {
+                    icon: "⏰",
+                    title: "Time Management",
+                    description: "Organize and prioritize your tasks",
+                    info: "Time Management is the practice of organizing and planning how to divide your time between different activities. It helps you work smarter, not harder, by prioritizing tasks and eliminating time wasters. Good time management enables you to accomplish more in less time, reduces stress, and improves your overall quality of life.",
+                    links: [
+                        { text: "Learn More", url: "https://www.mindtools.com/pages/article/newHTE_00.htm" },
+                        { text: "Tips & Tricks", url: "https://www.projectmanager.com/blog/time-management-tips" }
+                    ]
+                },
+                "communication": {
+                    icon: "💬",
+                    title: "Communication",
+                    description: "Effective ways to express yourself",
+                    info: "Communication is the exchange of information, ideas, and emotions between people. Effective communication involves clear speaking, active listening, and understanding non-verbal cues. Strong communication skills are essential in personal relationships, professional environments, and leadership roles.",
+                    links: [
+                        { text: "Communication Guide", url: "https://www.skillsyouneed.com/communicate.html" },
+                        { text: "Active Listening", url: "https://www.mindtools.com/CommSkills/ActiveListening.htm" }
+                    ]
+                },
+                "leadership": {
+                    icon: "👔",
+                    title: "Leadership",
+                    description: "Guide and inspire others",
+                    info: "Leadership is the ability to influence, guide, and inspire others toward achieving common goals. Effective leaders possess qualities like integrity, vision, emotional intelligence, and the ability to motivate their team. Leadership is crucial in every field and at every level of organization.",
+                    links: [
+                        { text: "Leadership Basics", url: "https://www.mindtools.com/pages/article/newLDR_00.htm" },
+                        { text: "Leadership Styles", url: "https://www.verywellmind.com/leadership-styles-2795312" }
+                    ]
+                },
+                "motivation": {
+                    icon: "🚀",
+                    title: "Motivation",
+                    description: "Drive yourself toward success",
+                    info: "Motivation is the driving force that compels you to take action and achieve your goals. It comes from both internal factors (intrinsic motivation) and external factors (extrinsic motivation). Understanding what motivates you personally helps you maintain focus, overcome obstacles, and achieve long-term success.",
+                    links: [
+                        { text: "Motivation Techniques", url: "https://www.psychologytoday.com/us/basics/motivation" },
+                        { text: "Goal Setting", url: "https://www.mindtools.com/pages/article/newHTE_02.htm" }
+                    ]
+                },
+                "public speaking": {
+                    icon: "🎤",
+                    title: "Public Speaking",
+                    description: "Present with confidence and impact",
+                    info: "Public Speaking is the act of performing in front of a live audience to inform, educate, or entertain. It requires confidence, organization, and good communication skills. Overcoming fear of public speaking and developing strong presentation skills can advance your career and personal growth.",
+                    links: [
+                        { text: "Speaking Tips", url: "https://www.toastmasters.org/" },
+                        { text: "Presentation Skills", url: "https://www.mindtools.com/pages/article/newCS_99.htm" }
+                    ]
+                },
+                "teamwork": {
+                    icon: "👥",
+                    title: "Teamwork",
+                    description: "Collaborate effectively with others",
+                    info: "Teamwork is the collaborative effort of a group to achieve a common goal or complete a task efficiently. Effective teamwork requires trust, clear communication, defined roles, and mutual respect. Teams that work well together accomplish more than individuals working alone.",
+                    links: [
+                        { text: "Team Building Guide", url: "https://www.mindtools.com/pages/article/newTMM_00.htm" },
+                        { text: "Collaboration Skills", url: "https://www.skillsyouneed.com/teamskills.html" }
+                    ]
+                },
+                "negotiation": {
+                    icon: "🤝",
+                    title: "Negotiation",
+                    description: "Reach mutually beneficial agreements",
+                    info: "Negotiation is a discussion between two or more parties aimed at reaching a mutually beneficial agreement. It requires preparation, active listening, creative problem-solving, and the ability to find win-win solutions. Strong negotiation skills benefit both personal and professional relationships.",
+                    links: [
+                        { text: "Negotiation Guide", url: "https://www.mindtools.com/pages/article/newLDR_02.htm" },
+                        { text: "Negotiation Skills", url: "https://www.forbes.com/sites/forbesleadershipforum/2012/03/29/10-negotiation-tips/" }
+                    ]
+                },
+                "emotional intelligence": {
+                    icon: "❤️",
+                    title: "Emotional Intelligence",
+                    description: "Master emotions for success",
+                    info: "Emotional Intelligence (EI) is the ability to recognize, understand, and manage your own emotions and those of others. High EI includes self-awareness, self-regulation, motivation, empathy, and social skills. It's a critical factor in personal relationships and professional success.",
+                    links: [
+                        { text: "EI Basics", url: "https://www.psychologytoday.com/us/basics/emotional-intelligence" },
+                        { text: "Emotional Intelligence Guide", url: "https://www.mindtools.com/pages/article/newCLN_78.htm" }
+                    ]
+                }
+            }
+        };
+
+        let currentTab = 'technical';
+        let isSignUp = false;
+        let userProgress = {};
+        let isLoggedIn = false;
+        let isGuest = false;
+
+        // Authentication Functions
+        function handleAuth(event) {
+            event.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorMessage = document.getElementById('errorMessage');
+
+            errorMessage.textContent = '';
+
+            if (!email || !password) {
+                errorMessage.textContent = 'Please fill in all fields';
+                return;
+            }
+
+            if (isSignUp) {
+                const fullName = document.getElementById('fullName').value;
+                if (!fullName) {
+                    errorMessage.textContent = 'Please enter your full name';
+                    return;
+                }
+                localStorage.setItem('user', JSON.stringify({ email, password, fullName }));
+                errorMessage.style.color = '#27ae60';
+                errorMessage.textContent = 'Account created successfully! Logging in...';
+                setTimeout(() => {
+                    loginUser(fullName, email);
+                }, 1500);
+            } else {
+                const user = JSON.parse(localStorage.getItem('user'));
+                if (user && user.email === email && user.password === password) {
+                    loginUser(user.fullName, email);
+                } else {
+                    errorMessage.textContent = 'Invalid email or password';
+                }
+            }
+        }
+
+        function skipAuth() {
+            isGuest = true;
+            isLoggedIn = false;
+            document.getElementById('authContainer').classList.add('hidden');
+            document.getElementById('mainContent').classList.remove('hidden');
+            document.getElementById('userName').textContent = 'Guest User';
+            document.getElementById('guestBadge').classList.remove('hidden');
+            document.getElementById('loginPrompt').classList.remove('hidden');
+            document.getElementById('logoutText').textContent = 'Exit Guest';
+            renderGrid();
+            updateSuggestions();
+        }
+
+        function loginUser(fullName, email) {
+            isLoggedIn = true;
+            isGuest = false;
+            localStorage.setItem('currentUser', JSON.stringify({ fullName, email }));
+            document.getElementById('authContainer').classList.add('hidden');
+            document.getElementById('mainContent').classList.remove('hidden');
+            document.getElementById('userName').textContent = fullName;
+            document.getElementById('guestBadge').classList.add('hidden');
+            document.getElementById('loginPrompt').classList.add('hidden');
+            document.getElementById('logoutText').textContent = 'Logout';
+            loadUserProgress(email);
+            renderGrid();
+            updateSuggestions();
+        }
+
+        function showAuth() {
+            document.getElementById('authContainer').classList.remove('hidden');
+        }
+
+        function toggleAuth() {
+            isSignUp = !isSignUp;
+            document.getElementById('authTitle').textContent = isSignUp ? 'Sign Up' : 'Login';
+            document.getElementById('signupNameGroup').classList.toggle('hidden');
+            document.getElementById('authForm').reset();
+            document.getElementById('errorMessage').textContent = '';
+            document.querySelector('.auth-btn').textContent = isSignUp ? 'Sign Up' : 'Login';
+            document.querySelector('.toggle-auth').innerHTML = isSignUp 
+                ? 'Already have an account? <a onclick="toggleAuth()">Login</a>' 
+                : 'Don\'t have an account? <a onclick="toggleAuth()">Sign Up</a>';
+        }
+
+        function logout() {
+            if (isLoggedIn) {
+                const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+                if (currentUser) {
+                    saveUserProgress(currentUser.email);
+                }
+                localStorage.removeItem('currentUser');
+            }
+            isLoggedIn = false;
+            isGuest = false;
+            userProgress = {};
+            document.getElementById('mainContent').classList.add('hidden');
+            document.getElementById('authContainer').classList.remove('hidden');
+            document.getElementById('authForm').reset();
+            isSignUp = false;
+            document.getElementById('authTitle').textContent = 'Login';
+            document.getElementById('signupNameGroup').classList.add('hidden');
+        }
+
+        // Progress Tracking
+        function loadUserProgress(email) {
+            const saved = localStorage.getItem(`progress_${email}`);
+            userProgress = saved ? JSON.parse(saved) : {};
+        }
+
+        function saveUserProgress(email) {
+            localStorage.setItem(`progress_${email}`, JSON.stringify(userProgress));
+        }
+
+        function toggleResourceTracking(key, resourceTitle) {
+            if (!isLoggedIn) {
+                document.getElementById('loginPrompt').classList.remove('hidden');
+                return;
+            }
+
+            if (!userProgress[key]) {
+                userProgress[key] = { completed: false };
+            }
+            userProgress[key].completed = !userProgress[key].completed;
+            updateProgressDisplay();
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            if (currentUser) {
+                saveUserProgress(currentUser.email);
+            }
+        }
+
+        function updateProgressDisplay() {
+            const tracker = document.getElementById('progressTracker');
+            tracker.innerHTML = '';
+
+            let totalResources = 0;
+            let completedResources = 0;
+
+            Object.entries(resources[currentTab]).forEach(([key, resource]) => {
+                totalResources++;
+                const isCompleted = userProgress[key]?.completed || false;
+                if (isCompleted) completedResources++;
+
+                const progressItem = document.createElement('div');
+                progressItem.className = 'progress-item';
+                const percentage = isCompleted ? 100 : 0;
+
+                progressItem.innerHTML = `
+                    <span class="progress-label">${resource.title}</span>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${percentage}%"></div>
+                    </div>
+                    <span class="progress-percent">${percentage}%</span>
+                    <button class="mark-complete-btn ${isCompleted ? 'completed' : ''}" 
+                        onclick="toggleResourceTracking('${key}', '${resource.title}')">
+                        ${isCompleted ? '✓ Completed' : 'Mark Complete'}
+                    </button>
+                `;
+                tracker.appendChild(progressItem);
+            });
+
+            // Update stats
+            const overallProgress = totalResources > 0 ? Math.round((completedResources / totalResources) * 100) : 0;
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <h4>Total Resources</h4>
+                    <div class="number">${totalResources}</div>
+                </div>
+                <div class="stat-card">
+                    <h4>Completed</h4>
+                    <div class="number">${completedResources}</div>
+                </div>
+                <div class="stat-card">
+                    <h4>Overall Progress</h4>
+                    <div class="number">${overallProgress}%</div>
+                </div>
+            `;
+        }
+
+        function renderGrid(tab) {
+            const technicalGrid = document.getElementById('technicalGrid');
+            const nontechnicalGrid = document.getElementById('nontechnicalGrid');
+
+            technicalGrid.innerHTML = '';
+            nontechnicalGrid.innerHTML = '';
+
+            Object.entries(resources.technical).forEach(([key, resource]) => {
+                const card = createCard(key, resource);
+                technicalGrid.appendChild(card);
+            });
+
+            Object.entries(resources.nontechnical).forEach(([key, resource]) => {
+                const card = createCard(key, resource);
+                nontechnicalGrid.appendChild(card);
+            });
+
+            updateProgressDisplay();
+        }
+
+        function createCard(key, resource) {
+            const card = document.createElement('div');
+            card.className = 'resource-card';
+            const isTracked = userProgress[key]?.completed || false;
+
+            card.innerHTML = `
+                <button class="track-btn ${isTracked ? 'tracked' : ''}" 
+                    onclick="event.stopPropagation(); toggleResourceTracking('${key}', '${resource.title}')">
+                    ${isTracked ? '✓ Tracked' : '+ Track'}
+                </button>
+                <div class="resource-icon">${resource.icon}</div>
+                <h3>${resource.title}</h3>
+                <p>${resource.description}</p>
+            `;
+            card.onclick = () => displayResource(key, resource);
+            return card;
+        }
+
+        function updateSuggestions() {
+            const suggestionsList = document.getElementById('suggestionsList');
+            suggestionsList.innerHTML = '';
+
+            const tabResources = currentTab === 'technical' ? resources.technical : resources.nontechnical;
+            Object.keys(tabResources).forEach(key => {
+                const btn = document.createElement('button');
+                btn.className = 'suggestion-btn';
+                btn.textContent = tabResources[key].title;
+                btn.onclick = () => quickSearch(key);
+                suggestionsList.appendChild(btn);
+            });
+        }
+
+        function displayResource(key, resource) {
+            document.getElementById('resourceTitle').innerHTML = `${resource.icon} ${resource.title}`;
+            document.getElementById('resourceInfo').textContent = resource.info;
+
+            let linksHTML = '';
+            if (resource.links && resource.links.length > 0) {
+                linksHTML = '<h4>Learn More:</h4>';
+                resource.links.forEach(link => {
+                    linksHTML += `<a href="${link.url}" target="_blank"><i class="fas fa-external-link-alt"></i> ${link.text}</a>`;
+                });
+            }
+            document.getElementById('resourceLinks').innerHTML = linksHTML;
+
+            document.getElementById('infoBox').classList.add('show');
+            document.getElementById('searchInput').value = resource.title;
+        }
+
+        function searchResource() {
+            const input = document.getElementById('searchInput').value.toLowerCase().trim();
+            const infoBox = document.getElementById('infoBox');
+
+            if (!input) {
+                infoBox.classList.remove('show');
+                return;
+            }
+
+            const tabResources = currentTab === 'technical' ? resources.technical : resources.nontechnical;
+            const resource = tabResources[input];
+
+            if (resource) {
+                displayResource(input, resource);
+            } else {
+                document.getElementById('resourceTitle').innerHTML = '<i class="fas fa-search"></i> Not Found';
+                document.getElementById('resourceInfo').textContent = `No information available for "${input}" in ${currentTab} category.`;
+                document.getElementById('resourceLinks').innerHTML = '';
+                infoBox.classList.add('show');
+            }
+        }
+
+        function quickSearch(resource) {
+            document.getElementById('searchInput').value = resource;
+            searchResource();
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(tab).classList.add('active');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            updateSuggestions();
+            updateProgressDisplay();
+            closeInfo();
+        }
+
+        function closeInfo() {
+            document.getElementById('infoBox').classList.remove('show');
+        }
+
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchResource();
+        });
+
+        // Initialize
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        if (currentUser) {
+            loginUser(currentUser.fullName, currentUser.email);
+        }
+    </script>
+</body>
+</html>
